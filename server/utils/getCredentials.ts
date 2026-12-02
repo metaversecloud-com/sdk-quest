@@ -3,7 +3,8 @@ import { Credentials } from "../types/Credentials.js";
 // Throws when the credentials are missing or belong to another app; the calling route's catch answers the request.
 export const getCredentials = (query: any): Credentials => {
   const requiredFields = ["interactiveNonce", "interactivePublicKey", "urlSlug", "visitorId"];
-  const missingFields = requiredFields.filter((variable) => !query[variable]);
+  // Some Stride launches send the literal string "undefined" for urlSlug; no API call can succeed with it.
+  const missingFields = requiredFields.filter((variable) => !query[variable] || query[variable] === "undefined");
   if (missingFields.length > 0) {
     throw `Missing required body parameters: ${missingFields.join(", ")}`;
   }
