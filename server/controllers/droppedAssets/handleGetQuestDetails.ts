@@ -9,9 +9,18 @@ export const handleGetQuestDetails = async (req: Request, res: Response) => {
 
     const { dataObject: worldSceneData } = await getWorldDetails(credentials, false);
     const worldCfg = (worldSceneData as WorldDataObjectType) || {};
-    const keyAssetId = worldCfg.keyAssetId || credentials.assetId;
+    let keyAssetId = worldCfg.keyAssetId || credentials.assetId;
 
-    const keyAsset = await getKeyAsset(credentials, keyAssetId, worldCfg);
+    let keyAsset;
+    try {
+      keyAsset = await getKeyAsset(credentials, keyAssetId, worldCfg);
+    } catch (error: any) {
+      // The scene's keyAssetId can point at a key asset that no longer exists in this world. This page is
+      // only opened from the key asset itself, so fall back to the asset the request came from.
+      if (error?.originalError?.status !== 404 || !credentials.assetId || keyAssetId === credentials.assetId) throw error;
+      keyAssetId = credentials.assetId;
+      keyAsset = await getKeyAsset(credentials, keyAssetId, worldCfg);
+    }
     const keyData = (keyAsset.dataObject as KeyAssetDataObjectType) || {};
 
     const { visitor, visitorInventory } = await getVisitor(credentials, keyAssetId);

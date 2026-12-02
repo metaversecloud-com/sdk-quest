@@ -341,18 +341,25 @@ export const handleQuestItemClicked = async (req: Request, res: Response) => {
                 }),
               ),
           );
-        } catch (error) {
-          errorHandler({
-            error,
-            functionName: "handleQuestItemClicked",
-            message: "Error granting expression",
-          });
+        } catch (error: any) {
+          // 401 "Key does not have permission to grant expressions.": the key isn't set up for emotes
+          // in this ecosystem. The item was still collected, so this isn't an app failure.
+          if (error?.status === 401) {
+            console.info(JSON.stringify({ level: "info", event: "expression_not_permitted", expressionName: name }));
+          } else {
+            errorHandler({
+              error,
+              functionName: "handleQuestItemClicked",
+              message: "Error granting expression",
+            });
+          }
         }
       }
 
       const results = await Promise.allSettled(promises);
       results.forEach((result) => {
-        if (result.status === "rejected") console.error(result.reason);
+        if (result.status === "rejected")
+          errorHandler({ error: result.reason, functionName: "handleQuestItemClicked", message: "Error in side effect" });
       });
 
       await getKeyAsset(credentials, keyAssetId)
